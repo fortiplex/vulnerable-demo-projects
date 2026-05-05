@@ -435,17 +435,17 @@ git commit -m "Add SQLAlchemy models: User, Org, Membership, EventType, Booking,
 - [ ] **Step 1: Create `bola-example/backend/app/schemas/auth.py`**
 
 ```python
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel  # noqa (EmailStr not used — .test/.example/.invalid TLDs are RFC-reserved and rejected by email-validator, breaking the seeded demo accounts)
 
 
 class SignupRequest(BaseModel):
-    email: EmailStr
+    email: str
     password: str
     full_name: str
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: str
     password: str
 
 
@@ -456,7 +456,7 @@ class TokenResponse(BaseModel):
 
 class UserResponse(BaseModel):
     id: int
-    email: EmailStr
+    email: str
     full_name: str
 
     model_config = {"from_attributes": True}
@@ -537,11 +537,11 @@ class EventTypeTransferRequest(BaseModel):
 ```python
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel  # noqa (EmailStr not used — .test/.example/.invalid TLDs are RFC-reserved and rejected by email-validator, breaking the seeded demo accounts)
 
 
 class BookingCreate(BaseModel):
-    invitee_email: EmailStr
+    invitee_email: str
     invitee_name: str = ""
     scheduled_at: datetime
 
@@ -560,7 +560,7 @@ class BookingHostResponse(BaseModel):
     public_uuid: str
     event_type_id: int
     host_id: int
-    invitee_email: EmailStr
+    invitee_email: str
     invitee_name: str
     scheduled_at: datetime
     status: str
