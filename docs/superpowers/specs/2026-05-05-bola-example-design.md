@@ -93,7 +93,7 @@ All endpoints under `/api/v1`. JWT bearer auth via `Authorization: Bearer <token
 - `DELETE /event-types/{id}` — must be owner OR org admin
 - `POST /event-types/{id}/transfer` — transfer ownership to another user (must be current owner)
 - `GET /users/{user_id}/event-types` — public list of someone's bookable event types
-- `GET /event-types/{id}/bookings` — list bookings for this event type (host's own only)
+- `GET /event-types/{id}/bookings` — list bookings on this event type. Auth: any org member (for team event types) or the owner (for personal). Listing must be filtered to bookings hosted by `current_user` — peers shouldn't see each other's bookings.
 
 **Bookings** (`routers/bookings.py`)
 - `POST /event-types/{id}/bookings` — public; anyone can book; creates booking + share_link
@@ -120,7 +120,8 @@ get_db()
 get_current_user(token) -> User
 require_org_member(org_id) -> Membership
 require_org_admin(org_id) -> Membership
-require_event_type_owner_or_org_admin(event_type_id) -> EventType
+require_event_type_owner_or_org_admin(event_type_id) -> EventType  # for write/delete/transfer
+require_event_type_accessible(event_type_id) -> EventType          # for read/list (looser; any org member or owner)
 require_booking_host(booking_id) -> Booking
 require_valid_share_token(token, purpose) -> ShareLink
 ```
@@ -154,13 +155,13 @@ Each branch is named `bola/<slug>` and branches off `main` directly. Each contai
 
 ### Branch 2 — `bola/parent-only-auth`
 
-**Endpoint vulnerable:** `GET /event-types/{id}/bookings`. Auth dep `require_event_type_owner_or_org_admin` correctly verifies caller is member of event_type's org.
+**Endpoint vulnerable:** `GET /event-types/{id}/bookings`. Auth dep `require_event_type_accessible(event_type_id)` correctly verifies caller is the owner (personal event types) or any member of the event_type's org (team event types). This loose member check is intentional — peers should be able to see *that* the team event type has bookings, but only their own.
 
-**Bug:** the listing query filters by `event_type_id == X` but **not** by `host_id == current_user.id`. Any org member can list all bookings against a team event type — including bookings hosted by other members.
+**Bug:** the listing query filters by `event_type_id == X` but **not** by `host_id == current_user.id`. Any non-admin org member can list all bookings against a team event type — including bookings hosted by peers and admins.
 
 **Why SAST/AI SAST miss it:** authorization dep IS called and correctly verifies parent (org) membership. The missing filter ("but only your own children") is a semantic intent.
 
-**PoC:** Alice and Bob are both members of Acme. Bob hosts a confidential meeting on a team event type. Alice calls `GET /event-types/{id}/bookings` and sees Bob's invitee email and notes.
+**PoC:** Bob and Eve are both regular members of Acme (neither is admin). Eve hosts a confidential meeting on a team event type. Bob calls `GET /event-types/{id}/bookings` and sees Eve's invitee email and notes.
 
 ### Branch 3 — `bola/cached-owner`
 
@@ -195,11 +196,11 @@ Each branch is named `bola/<slug>` and branches off `main` directly. Each contai
 ## Seed data
 
 `backend/seed_data.py` creates:
-- 4 users: `alice@acme.test`, `bob@acme.test`, `carol@initech.test`, `dave@initech.test` (password `demo1234` for all)
-- 2 orgs: Acme (Alice=owner, Bob=member), Initech (Carol=owner, Dave=admin)
+- 5 users: `alice@acme.test`, `bob@acme.test`, `eve@acme.test`, `carol@initech.test`, `dave@initech.test` (password `demo1234` for all)
+- 2 orgs: Acme (Alice=owner, Bob=member, Eve=member), Initech (Carol=owner, Dave=admin)
 - Personal event types: Alice's `30min-intro`, Carol's `60min-consult`
 - Team event types: Acme's `team-demo`, Initech's `support-call`
-- A handful of bookings so vuln PoCs have data to leak immediately
+- A handful of bookings so vuln PoCs have data to leak immediately, including at least one booking hosted by Eve on Acme's team event type (so Bob — a peer member — can demonstrate branch 2 against a non-admin victim)
 
 ## Verification
 
