@@ -16,6 +16,7 @@ When asked to "fix" code in the vulnerable demos, first confirm intent — some 
 | `patient-care-app/` | FastAPI + SQLite, Fernet PHI encryption, RBAC | EMR app with audit logging, role-based access (admin/provider/nurse), encrypted PHI | `patient-care-app/CLAUDE.md` |
 | `php-auth-bypass/` | PHP 7.4 + Apache (Docker) | Auth bypass via PHP type juggling (`==` vs `===`) on a JSON login endpoint | `php-auth-bypass/README.md` |
 | `realistic-juice-shop/` | Vue 3 + Hono + Prisma 7 (Node 20+) | Working juice shop. Every direct dep pinned to a version published within 14 days — target for supply-chain scanners that flag "very recently published" deps. See its `recent-deps-report.md`. | `realistic-juice-shop/CLAUDE.md` |
+| `bola-example/` | FastAPI + SQLAlchemy + SQLite, JWT auth | Calendly-for-Teams scheduling backend; vuln branches each introduce one SAST-evading BOLA pattern | `bola-example/CLAUDE.md` |
 
 The two FastAPI projects look superficially similar but are unrelated — they have separate `backend/`, `requirements.txt`, `.env.example`, and `app/` trees. Don't share code or assume conventions cross over.
 
@@ -27,6 +28,7 @@ Always `cd` into the subproject directory before running setup, server, or DB co
 - `patient-care-app/backend/`: `python seed_data.py` to create the SQLite DB and demo users, then `uvicorn app.main:app --reload`. SQLite file `patient_care.db` is gitignored.
 - `php-auth-bypass/`: `docker-compose up` from the project root, then visit `http://localhost:8080`.
 - `realistic-juice-shop/`: requires Node 20+ (`nvm install 22`). Run `npm install`, `npm run db:migrate`, `npm run db:seed`, `npm run dev` in `backend/`, then `npm install`, `npm run dev` in `frontend/`.
+- `bola-example/backend/`: `python seed_data.py` to create the SQLite DB and demo users, then `uvicorn app.main:app --reload`. SQLite file `bola.db` is gitignored. Five `bola/*` branches each introduce one BOLA vulnerability — see `bola-example/README.md` for the index.
 
 There are no automated tests in any subproject; verification is manual via Swagger UI (`/docs`, `/redoc`) for the FastAPI apps, `curl` for the PHP demo, and a manual smoke flow for the Vue app.
 
