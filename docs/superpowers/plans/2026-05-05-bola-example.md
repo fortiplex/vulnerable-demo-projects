@@ -1181,14 +1181,13 @@ def delete_event_type(
 def transfer_event_type(
     event_type_id: int,
     payload: EventTypeTransferRequest,
-    current_user: User = Depends(get_current_user),
+    et: EventType = Depends(require_event_type_owner_or_org_admin),
     db: Session = Depends(get_db),
 ):
-    et = db.get(EventType, event_type_id)
-    if not et:
-        raise HTTPException(status_code=404, detail="Event type not found")
-    if et.owner_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Only the current owner can transfer")
+    # transfer goes through the cache-checking dep so branch 3 (cached-owner)
+    # has a natural path to exploit: PATCH warms+invalidates the cache, then transfer's
+    # dep re-warms it (with the OLD owner), and the vulnerable transfer skips the
+    # invalidate, leaving stale state.
     new_owner = db.get(User, payload.new_owner_id)
     if not new_owner:
         raise HTTPException(status_code=404, detail="Target user not found")
